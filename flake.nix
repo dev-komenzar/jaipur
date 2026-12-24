@@ -12,8 +12,8 @@
         pkgs = nixpkgs.legacyPackages.${system};
         lib = nixpkgs.legacyPackages.${system}.lib;
 
-        # Keep in sync with the latest git tag (e.g. v0.2.0).
-        version = "0.2.0";
+        # Keep in sync with the latest git tag (e.g. v0.2.1).
+        version = "0.2.1";
 
         # Go toolchain (latest stable, compatible with go 1.23+)
         go = pkgs.go;
@@ -89,7 +89,7 @@
           inherit version;
           src = ./.;
           
-          vendorHash = "sha256-a2db194qFcbAgcUl0Kxf/WFc3gf5af9mZ6FF6yYOFZE=";
+          vendorHash = "sha256-WlawjSKXIrXGO2e6q5FFWX9uNMx3tjfcGkGM+fxXqZc=";
           
           buildInputs = [ mozjpeg pkgs.libpng pkgs.zlib ];
           
