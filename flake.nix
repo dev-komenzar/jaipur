@@ -67,7 +67,7 @@
           shellHook = ''
             # mozjpeg/libpng/zlib への RUNPATH をビルド成果物に埋め込む。
             # LD_LIBRARY_PATH を設定しないことで、この devShell 内で起動する
-            # 他のツール（serena MCP など）のライブラリ解決を汚染しない。
+            # 他のツールのライブラリ解決を汚染しない。
             # mkShell が buildInputs から自動生成する LD_LIBRARY_PATH を解除する。
             unset LD_LIBRARY_PATH
             export NIX_LDFLAGS="-rpath ${mozjpeg}/lib -rpath ${pkgs.libpng}/lib -rpath ${pkgs.zlib}/lib ''${NIX_LDFLAGS:-}"
