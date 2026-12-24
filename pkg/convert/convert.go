@@ -14,7 +14,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gen2brain/avif"
 	"github.com/klauspost/compress/zip"
 	"github.com/mholt/archiver/v3"
 	"github.com/nwaples/rardecode"
@@ -26,20 +25,8 @@ import (
 	_ "image/png"
 )
 
-// isAVIF checks if the file is an AVIF image
-func isAVIF(path string) bool {
-	f, err := os.Open(path)
-	if err != nil {
-		return false
-	}
-	defer f.Close()
-
-	_, err = avif.DecodeConfig(f)
-	return err == nil
-}
-
 // isImageFile reports whether path is a recognized image file by decoding its
-// header (PNG/JPEG/GIF via image.DecodeConfig, AVIF via isAVIF).
+// header (standard formats via image.DecodeConfig, AVIF/WebP via transcodeFormats).
 func isImageFile(path string) bool {
 	f, err := os.Open(path)
 	if err != nil {
@@ -50,7 +37,7 @@ func isImageFile(path string) bool {
 	if _, _, err := image.DecodeConfig(f); err == nil {
 		return true
 	}
-	return isAVIF(path)
+	return detectTranscodeFormat(path) != nil
 }
 
 // isMetadataPath reports whether an archive entry is a metadata file that
@@ -280,6 +267,7 @@ var imageExts = map[string]struct{}{
 	".png":  {},
 	".gif":  {},
 	".avif": {},
+	".webp": {},
 }
 
 func hasImageExt(name string) bool {

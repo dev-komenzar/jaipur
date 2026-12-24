@@ -14,6 +14,8 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+
+	"github.com/gen2brain/webp"
 )
 
 func writePNG(t *testing.T, path string) {
@@ -49,6 +51,13 @@ func writeGIF(t *testing.T, path string) {
 	defer f.Close()
 	pal := color.Palette{color.Black, color.White}
 	if err := gif.Encode(f, image.NewPaletted(image.Rect(0, 0, 1, 1), pal), nil); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func writeWebP(t *testing.T, path string) {
+	t.Helper()
+	if err := os.WriteFile(path, webpBytesForZip(t), 0644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -166,6 +175,8 @@ func TestIsImageFile(t *testing.T) {
 	writeJPEG(t, jpgPath)
 	gifPath := filepath.Join(dir, "c.gif")
 	writeGIF(t, gifPath)
+	webpPath := filepath.Join(dir, "e.webp")
+	writeWebP(t, webpPath)
 	txtPath := filepath.Join(dir, "d.txt")
 	if err := os.WriteFile(txtPath, []byte("hello"), 0644); err != nil {
 		t.Fatal(err)
@@ -180,6 +191,9 @@ func TestIsImageFile(t *testing.T) {
 	if !isImageFile(gifPath) {
 		t.Error("gif not detected")
 	}
+	if !isImageFile(webpPath) {
+		t.Error("webp not detected")
+	}
 	if isImageFile(txtPath) {
 		t.Error("txt wrongly detected as image")
 	}
@@ -192,6 +206,7 @@ func TestCollectImages(t *testing.T) {
 		"volume1/img02.jpg",
 		"volume1/img03.png",
 	})
+	writeWebP(t, filepath.Join(root, "volume1", "img04.webp"))
 	// Non-image files should be ignored.
 	if err := os.WriteFile(filepath.Join(root, "note.txt"), []byte("hello"), 0644); err != nil {
 		t.Fatal(err)
@@ -209,9 +224,10 @@ func TestCollectImages(t *testing.T) {
 		got[e.relPath] = true
 	}
 	want := map[string]bool{
-		"img01.jpg":         true,
-		"volume1/img02.jpg": true,
-		"volume1/img03.png": true,
+		"img01.jpg":          true,
+		"volume1/img02.jpg":  true,
+		"volume1/img03.png":  true,
+		"volume1/img04.webp": true,
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("collectImages() = %v, want %v", got, want)
@@ -368,6 +384,14 @@ func TestCountImageDirs(t *testing.T) {
 			want: 1,
 		},
 		{
+			name: "webp extension",
+			entries: map[string][]byte{
+				"volume1/img01.webp": []byte("x"),
+				"volume2/img02.jpg":  []byte("x"),
+			},
+			want: 2,
+		},
+		{
 			name: "case insensitive extension",
 			entries: map[string][]byte{
 				"volume1/IMG01.JPG": []byte("x"),
@@ -409,9 +433,10 @@ func TestConvertEndToEnd(t *testing.T) {
 
 	src := filepath.Join(dir, "input.zip")
 	writeZip(t, src, map[string][]byte{
-		"volume1/img01.jpg": pngBytesForZip(t),
-		"volume1/img02.jpg": pngBytesForZip(t),
-		"volume2/img01.png": pngBytesForZip(t),
+		"volume1/img01.jpg":  pngBytesForZip(t),
+		"volume1/img02.jpg":  pngBytesForZip(t),
+		"volume2/img01.png":  pngBytesForZip(t),
+		"volume2/img02.webp": webpBytesForZip(t),
 	})
 
 	converted, err := Convert("input.zip", "input.zip", 70)
@@ -422,11 +447,13 @@ func TestConvertEndToEnd(t *testing.T) {
 		t.Fatalf("converted = %q, want box/input.zip", converted)
 	}
 
-	names := zipEntryNames(t, filepath.Join(dir, "box", "input.zip"))
-	want := []string{"volume1_img01.jpg", "volume1_img02.jpg", "volume2_img01.jpg"}
+	outPath := filepath.Join(dir, "box", "input.zip")
+	names := zipEntryNames(t, outPath)
+	want := []string{"volume1_img01.jpg", "volume1_img02.jpg", "volume2_img01.jpg", "volume2_img02.jpg"}
 	if !reflect.DeepEqual(names, want) {
 		t.Fatalf("output entries = %v, want %v", names, want)
 	}
+	assertValidJPEGEntry(t, outPath, "volume2_img02.jpg")
 }
 
 func TestConvertNoImages(t *testing.T) {
@@ -452,6 +479,7 @@ func TestConvertDirectoryEndToEnd(t *testing.T) {
 
 	imgDir := filepath.Join(dir, "images")
 	createTree(t, imgDir, []string{"volume1/img01.jpg", "volume2/img02.jpg"})
+	writeWebP(t, filepath.Join(imgDir, "volume2", "img03.webp"))
 
 	converted, err := ConvertDirectory(imgDir, "out", 70, "zip")
 	if err != nil {
@@ -461,11 +489,13 @@ func TestConvertDirectoryEndToEnd(t *testing.T) {
 		t.Fatalf("converted = %q, want box/out.zip", converted)
 	}
 
-	names := zipEntryNames(t, filepath.Join(dir, "box", "out.zip"))
-	want := []string{"volume1_img01.jpg", "volume2_img01.jpg"}
+	outPath := filepath.Join(dir, "box", "out.zip")
+	names := zipEntryNames(t, outPath)
+	want := []string{"volume1_img01.jpg", "volume2_img01.jpg", "volume2_img02.jpg"}
 	if !reflect.DeepEqual(names, want) {
 		t.Fatalf("output entries = %v, want %v", names, want)
 	}
+	assertValidJPEGEntry(t, outPath, "volume2_img02.jpg")
 }
 
 func pngBytesForZip(t *testing.T) []byte {
@@ -475,4 +505,37 @@ func pngBytesForZip(t *testing.T) []byte {
 		t.Fatal(err)
 	}
 	return buf.Bytes()
+}
+
+func webpBytesForZip(t *testing.T) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := webp.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+func assertValidJPEGEntry(t *testing.T, archivePath, name string) {
+	t.Helper()
+	r, err := zip.OpenReader(archivePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	for _, f := range r.File {
+		if f.Name != name {
+			continue
+		}
+		rc, err := f.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rc.Close()
+		if _, err := jpeg.Decode(rc); err != nil {
+			t.Fatalf("entry %s is not a valid JPEG: %v", name, err)
+		}
+		return
+	}
+	t.Fatalf("entry %s not found in %s", name, archivePath)
 }

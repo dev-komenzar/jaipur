@@ -46,7 +46,7 @@ jaipur/
     ├── convert/
     │   ├── convert.go        # 変換の中核ロジック。Convert（アーカイブ解凍→mozjpeg圧縮→再アーカイブ）と ConvertDirectory（ディレクトリ直销・ZIP/dir出力）
     │   ├── progress.go       # スレッドセーフな進捗カウンター（ProgressCounter）。並列処理中の進捗表示
-    │   └── worker.go         # mozjpeg実行（runMozjpeg）とAVIF→PNG変換（convertAVIFtoPNG）。全画像を.jpgに変換
+    │   └── worker.go         # mozjpeg実行（runMozjpeg）とトランスコード（AVIF/WebP→PNG）。全画像を.jpgに変換
     └── read/
         └── read.go           # ディレクトリからZIP/RARファイルのみを抽出（ReadDir）
 ```
@@ -62,7 +62,7 @@ jaipur/
 ### 主要パッケージの依存関係
 
 - `main.go` → `pkg/convert`（converter）, `pkg/read`（read）
-- `pkg/convert` → `archiver/v3`（アーカイブ操作）, `mozjpegbin`（mozjpeg実行）, `avif`（AVIFデコード）, `errgroup`（並列処理）
+- `pkg/convert` → `archiver/v3`（アーカイブ操作）, `mozjpegbin`（mozjpeg実行）, `avif`（AVIFデコード）, `webp`（WebPデコード）, `errgroup`（並列処理）
 - `pkg/read` → 標準ライブラリのみ
 
 ### 実行時の出力ディレクトリ

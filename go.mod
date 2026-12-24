@@ -4,6 +4,7 @@ go 1.23
 
 require (
 	github.com/gen2brain/avif v0.4.4
+	github.com/gen2brain/webp v0.5.5
 	github.com/nickalie/go-mozjpegbin v0.0.0-20170427050522-d8a58e243a3d
 	github.com/urfave/cli/v2 v2.20.3
 )

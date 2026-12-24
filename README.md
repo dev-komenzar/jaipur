@@ -18,6 +18,7 @@
 | PNG | `.png` |
 | GIF | `.gif` |
 | AVIF | `.avif` |
+| WebP | `.webp` |
 
 ### 出力フォーマット
 | フォーマット | 説明 |
@@ -62,11 +63,11 @@ jaipur --version
 
 ### バージョン
 
-`jaipur --version` はビルド時に埋め込まれたバージョン（例: `v0.2.0`）を表示します。
+`jaipur --version` はビルド時に埋め込まれたバージョン（例: `v0.2.1`）を表示します。
 
 ```bash
 # バージョンを埋め込んでビルド
-go build -ldflags "-X main.version=v0.2.0"
+go build -ldflags "-X main.version=v0.2.1"
 
 # Nixの場合（flake.nixのversionを使用）
 nix build
@@ -123,6 +124,7 @@ jaipur convert --directory ./images -q 80 --output zip
 - [mholt/archiver](https://github.com/mholt/archiver) - アーカイブ処理
 - [nickalie/go-mozjpegbin](https://github.com/nickalie/go-mozjpegbin) - mozjpegバインディング
 - [gen2brain/avif](https://github.com/gen2brain/avif) - AVIFデコーダー
+- [gen2brain/webp](https://github.com/gen2brain/webp) - WebPデコーダー
 - [golang.org/x/sync/errgroup](https://pkg.go.dev/golang.org/x/sync/errgroup) - 並列処理
 
 ## ライセンス
